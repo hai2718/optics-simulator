@@ -1,0 +1,1138 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>光学镜头模拟器 - Lens Optics Simulator</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1d23;color:#d4d4d8;overflow:hidden;height:100vh;display:flex}
+#canvas-wrap{flex:1;position:relative;cursor:crosshair}
+canvas{display:block}
+#panel{width:360px;background:#21242b;border-left:1px solid #333840;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;height:100vh}
+#panel h2{font-size:15px;font-weight:600;color:#e4e4e7;letter-spacing:0.3px}
+#panel h3{font-size:12px;font-weight:600;color:#a1a1aa;text-transform:uppercase;letter-spacing:0.8px;margin-top:2px}
+.section{background:#282c34;border-radius:6px;padding:14px}
+.section h3{margin-bottom:10px}
+label{font-size:11px;color:#8b8fa3;display:block;margin-bottom:3px}
+input[type=range]{width:100%;accent-color:#5b8dee;margin-bottom:8px}
+.range-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.range-row label{flex:0 0 70px;margin-bottom:0;font-size:11px}
+.range-row input{flex:1}
+.range-row .val{flex:0 0 36px;text-align:right;font-size:11px;color:#a1a1aa;font-variant-numeric:tabular-nums}
+select{width:100%;background:#1a1d23;color:#d4d4d8;border:1px solid #3a3f4b;border-radius:4px;padding:6px 8px;font-size:12px;outline:none}
+select:focus{border-color:#5b8dee}
+button{background:#3a3f4b;color:#d4d4d8;border:none;border-radius:4px;padding:6px 12px;font-size:12px;cursor:pointer;transition:background .15s}
+button:hover{background:#4a5060}
+button.active{background:#5b8dee;color:#fff}
+.btn-row{display:flex;gap:6px;flex-wrap:wrap}
+.btn-row button{flex:1;min-width:60px;text-align:center;font-size:11px;padding:7px 8px}
+.preset-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.preset-grid button{font-size:10px;padding:7px 6px}
+.info-row{display:flex;justify-content:space-between;font-size:11px;color:#8b8fa3;padding:2px 0}
+.info-row span:last-child{color:#a1a1aa;font-variant-numeric:tabular-nums}
+.hint{font-size:10px;color:#555;text-align:center;margin-top:4px}
+.custom-controls{margin-top:6px}
+.custom-controls .btn-row button{padding:6px 8px;font-size:10px}
+.el-info{padding:4px 8px;background:#1a1d23;border-radius:4px;margin:4px 0}
+#custom-controls{display:none}
+.lens-specs{margin-top:4px}
+.lens-specs .spec{font-size:10px;color:#6b6f80;padding:1px 0}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:#1a1d23}
+::-webkit-scrollbar-thumb{background:#3a3f4b;border-radius:3px}
+</style>
+</head>
+<body>
+<div id="canvas-wrap"><canvas id="c"></canvas></div>
+<div id="panel">
+  <h2>光学镜头模拟器</h2>
+  <div class="section">
+    <h3>镜头预设</h3>
+    <div class="preset-grid" id="preset-grid"></div>
+  </div>
+  <div class="section">
+    <h3>镜头参数</h3>
+  <div class="section" id="custom-section" style="display:none">
+    <h3>自由组合</h3>
+    <div class="btn-row">
+      <button id="btn-custom-mode" style="flex:2">🔧 进入自由组合模式</button>
+    </div>
+    <div class="custom-controls" id="custom-controls">
+      <div class="btn-row" style="margin-bottom:6px">
+        <button id="btn-el-prev">◀ 上一片</button>
+        <button id="btn-el-next">下一片 ▶</button>
+      </div>
+      <div class="btn-row" style="margin-bottom:6px">
+        <button id="btn-el-add" style="background:#3a6b4a">+ 添加镜片</button>
+        <button id="btn-el-del" style="background:#6b3a3a">× 删除当前</button>
+      </div>
+      <div class="el-info" id="el-info" style="text-align:center;font-size:11px;color:#a1a1aa;margin:4px 0">镜片 1/1</div>
+      <div class="range-row"><label>镜片位置 X</label><input type="range" id="cx-slider" min="-100" max="100" value="0"><span class="val" id="cxv">0</span></div>
+    </div>
+  </div>
+  <div class="section" id="lens-params-section">
+    <h3>镜头参数</h3>
+    <div class="range-row"><label>前表面曲率 R₁</label><input type="range" id="r1" min="20" max="500" value="100"><span class="val" id="r1v">100</span></div>
+    <div class="range-row"><label>后表面曲率 R₂</label><input type="range" id="r2" min="20" max="500" value="100"><span class="val" id="r2v">100</span></div>
+    <div class="range-row"><label>中心厚度</label><input type="range" id="thick" min="2" max="60" value="12"><span class="val" id="thickv">12</span></div>
+    <div class="range-row"><label>口径直径</label><input type="range" id="aper" min="10" max="120" value="50"><span class="val" id="aperv">50</span></div>
+    <div class="range-row"><label>折射率 n</label><input type="range" id="nidx" min="1.3" max="2.2" step="0.01" value="1.52"><span class="val" id="nidxv">1.52</span></div>
+    <div class="range-row"><label>阿贝数 V</label><input type="range" id="abbe" min="20" max="90" value="60"><span class="val" id="abbev">60</span></div>
+    <div class="btn-row" style="margin-top:8px">
+      <button id="btn-sphere" class="active">球面</button>
+      <button id="btn-asphere">非球面</button>
+    </div>
+    <div id="asphere-params" style="display:none;margin-top:8px">
+      <div class="range-row"><label>圆锥常数 k</label><input type="range" id="conic" min="-5" max="5" step="0.1" value="-1"><span class="val" id="conicv">-1.0</span></div>
+    </div>
+  </div>
+  <div class="section">
+    <h3>光源设置</h3>
+    <div class="btn-row">
+      <button id="btn-parallel" class="active">平行光</button>
+      <button id="btn-point">点光源</button>
+    </div>
+    <div class="range-row" style="margin-top:8px"><label>光束宽度</label><input type="range" id="spread" min="5" max="80" value="25"><span class="val" id="spreadv">25</span></div>
+    <div class="range-row"><label>入射角度</label><input type="range" id="angle" min="-30" max="30" value="0"><span class="val" id="anglev">0°</span></div>
+    <div class="range-row" id="ps-row" style="display:none"><label>光源 X 位置</label><input type="range" id="psx" min="-500" max="-20" value="-200"><span class="val" id="psxv">-200</span></div>
+    <div class="btn-row" style="margin-top:4px">
+      <button id="btn-mono" class="active">单色光</button>
+      <button id="btn-chroma">色差演示</button>
+    </div>
+  </div>
+  <div class="section">
+    <h3>显示选项</h3>
+    <div class="btn-row">
+      <button id="btn-focal" class="active">显示焦点</button>
+      <button id="btn-virtual">虚射线</button>
+    </div>
+  </div>
+  <div class="section lens-specs" id="info-panel">
+    <h3>镜头信息</h3>
+    <div class="info-row"><span>焦距</span><span id="info-fl">--</span></div>
+    <div class="info-row"><span>F 数</span><span id="info-fnum">--</span></div>
+    <div class="info-row"><span>类型</span><span id="info-type">--</span></div>
+  </div>
+  <div class="hint">🖱 滚轮缩放 · 拖拽光源 · 点击光轴移动点光源</div>
+  <div class="hint" id="custom-hint" style="display:none">🖱 点击画布上的镜片可选中编辑 · 镜片高亮为当前选中</div>
+</div>
+<script>
+// ========== VECTOR MATH ==========
+const V = {
+  vec: (x,y)=>({x,y}),
+  add: (a,b)=>({x:a.x+b.x,y:a.y+b.y}),
+  sub: (a,b)=>({x:a.x-b.x,y:a.y-b.y}),
+  scale: (a,s)=>({x:a.x*s,y:a.y*s}),
+  dot: (a,b)=>a.x*b.x+a.y*b.y,
+  len: a=>Math.sqrt(V.dot(a,a)),
+  norm: a=>{const l=V.len(a);return l>1e-12?V.scale(a,1/l):V.vec(0,0)},
+  dist: (a,b)=>V.len(V.sub(a,b)),
+  rot: (a,ang)=>({x:a.x*Math.cos(ang)-a.y*Math.sin(ang),y:a.x*Math.sin(ang)+a.y*Math.cos(ang)}),
+};
+
+// ========== OPTICAL SURFACE ==========
+function makeSurface(vx, radius, convexity, nBefore, nAfter, aperture, aspheric=null) {
+  const R = Math.abs(radius);
+  const cx = convexity==='left' ? vx+R : vx-R;
+  return {vx, R, cx, convexity, nBefore, nAfter, aperture,
+    isAspheric:!!aspheric,
+    k:aspheric?.k??0, A4:aspheric?.A4??0, A6:aspheric?.A6??0 };
+}
+
+function surfacePoint(surf, y) {
+  const ay = Math.abs(y);
+  if (ay > surf.aperture/2 + 0.01) return null;
+  if (surf.isAspheric) {
+    const r = Math.min(ay, surf.aperture/2);
+    const c = 1/surf.R;
+    const disc = 1-(1+surf.k)*c*c*r*r;
+    if (disc<0) return null;
+    let sag = (c*r*r)/(1+Math.sqrt(disc));
+    sag += surf.A4*Math.pow(r,4) + surf.A6*Math.pow(r,6);
+    const x = surf.convexity==='left' ? surf.vx+sag : surf.vx-sag;
+    return V.vec(x, y>=0?ay:-ay);
+  }
+  if (ay >= surf.R*0.999) return null;
+  const sqrtTerm = Math.sqrt(surf.R*surf.R - ay*ay);
+  const x = surf.convexity==='left' ? surf.cx-sqrtTerm : surf.cx+sqrtTerm;
+  return V.vec(x, y>=0?ay:-ay);
+}
+
+function surfaceNormal(surf, P, isFrontSurface) {
+  if (surf.isAspheric) {
+    // compute derivative dz/dr at r=|y|
+    const r = Math.abs(P.y);
+    const c = 1/surf.R;
+    const disc = Math.sqrt(Math.max(0, 1-(1+surf.k)*c*c*r*r));
+    let dzdr;
+    if (disc>1e-12) {
+      dzdr = (c*r)/disc + 4*surf.A4*Math.pow(r,3) + 6*surf.A6*Math.pow(r,5);
+    } else {
+      dzdr = c*r + 4*surf.A4*Math.pow(r,3);
+    }
+    const drdy = P.y>=0?1:-1;
+    const tangent = V.norm(V.vec(1, dzdr*drdy*(surf.convexity==='left'?1:-1)));
+    let normal = V.vec(-tangent.y, tangent.x);
+    // ensure normal points in correct outward direction
+    const outwardX = isFrontSurface ? -1 : 1;
+    if (Math.sign(normal.x)!==Math.sign(outwardX) && Math.abs(normal.x)>0.01) {
+      normal = V.scale(normal, -1);
+    }
+    return normal;
+  }
+  const toCenter = V.sub(V.vec(surf.cx,0), P);
+  const nFromCenter = V.norm(toCenter); // points from P toward center
+  // Determine which direction is "outward" (from glass to air)
+  const wantLeft = isFrontSurface; // outward points left for front, right for back
+  if (wantLeft) {
+    // outward should have negative x
+    return nFromCenter.x < 0 ? nFromCenter : V.scale(nFromCenter, -1);
+  } else {
+    return nFromCenter.x > 0 ? nFromCenter : V.scale(nFromCenter, -1);
+  }
+}
+
+function intersectRaySphere(O, D, cx, R) {
+  const Vv = V.sub(O, V.vec(cx,0));
+  const b = 2*V.dot(Vv, D);
+  const c = V.dot(Vv,Vv) - R*R;
+  const disc = b*b - 4*c;
+  if (disc<0) return [];
+  const sqrtD = Math.sqrt(disc);
+  return [(-b-sqrtD)/2, (-b+sqrtD)/2].filter(t=>t>0.001).sort((a,b)=>a-b);
+}
+
+function intersectRaySurface(O, D, surf) {
+  // For spherical: use exact quadratic
+  // For aspherical: sample surface and find closest segment intersection
+  if (!surf.isAspheric) {
+    const ts = intersectRaySphere(O, D, surf.cx, surf.R);
+    for (const t of ts) {
+      const P = V.add(O, V.scale(D, t));
+      if (Math.abs(P.y) <= surf.aperture/2 + 0.1) return {P, t};
+    }
+    return null;
+  }
+  // Aspheric: sample surface at many points, create segments, find intersection
+  const nSamples = 200;
+  const pts = [];
+  for (let i=0; i<=nSamples; i++) {
+    const y = -surf.aperture/2 + (surf.aperture/nSamples)*i;
+    const p = surfacePoint(surf, y);
+    if (p) pts.push(p);
+  }
+  let bestT = Infinity, bestP = null;
+  for (let i=0; i<pts.length-1; i++) {
+    const A = pts[i], B = pts[i+1];
+    // Ray-segment intersection
+    const seg = V.sub(B, A);
+    const cross = D.x*seg.y - D.y*seg.x;
+    if (Math.abs(cross)<1e-9) continue;
+    const t = ((A.x-O.x)*seg.y - (A.y-O.y)*seg.x)/cross;
+    const u = ((A.x-O.x)*D.y - (A.y-O.y)*D.x)/cross;
+    if (t>0.001 && u>=0 && u<=1 && t<bestT) {
+      bestT = t;
+      bestP = V.add(O, V.scale(D, t));
+    }
+  }
+  return bestP ? {P:bestP, t:bestT} : null;
+}
+
+// ========== SNELL'S LAW ==========
+function refract(I, N_incident, n1, n2) {
+  // I: incident direction (unit), N_incident: normal pointing toward incident medium (unit)
+  const cosI = -V.dot(I, N_incident);
+  const n = n1/n2;
+  const sinT2 = n*n*(1-cosI*cosI);
+  if (sinT2>1) return null; // TIR
+  const cosT = Math.sqrt(1-sinT2);
+  return V.norm(V.add(V.scale(I, n), V.scale(N_incident, n*cosI-cosT)));
+}
+
+// ========== LENS SYSTEM ==========
+function buildSurfaces(elements) {
+  // elements: array of {centerX, R1, R2, convexity1, convexity2, thickness, aperture, n, aspheric1, aspheric2}
+  const surfaces = [];
+  for (const el of elements) {
+    const fvx = el.centerX - el.thickness/2;
+    const bvx = el.centerX + el.thickness/2;
+    surfaces.push(makeSurface(fvx, el.R1, el.convexity1, 1, el.n, el.aperture, el.aspheric1));
+    surfaces.push(makeSurface(bvx, el.R2, el.convexity2, el.n, 1, el.aperture, el.aspheric2));
+  }
+  return surfaces;
+}
+
+// ========== RAY TRACING ==========
+function traceRay(rayOrigin, rayDir, surfaces, maxBounces=20) {
+  const segments = [];
+  let O = rayOrigin, D = V.norm(rayDir);
+  let currentMedium = 1;
+
+  for (let si=0; si<surfaces.length && segments.length<maxBounces; si++) {
+    const surf = surfaces[si];
+    const hit = intersectRaySurface(O, D, surf);
+    if (!hit) {
+      segments.push({from:O, to:V.add(O, V.scale(D,2000)), medium:currentMedium, color:'gray'});
+      O = V.add(O, V.scale(D,2000));
+      break;
+    }
+    segments.push({from:O, to:hit.P, medium:currentMedium});
+
+    const isFront = (si%2===0);
+    const N_out = surfaceNormal(surf, hit.P, isFront);
+    // N for Snell: point toward incident medium
+    let N_inc;
+    if (currentMedium===1 && surf.nAfter>1) {
+      // Entering lens: incident medium is air (left of front surface)
+      N_inc = N_out; // outward normal points to air
+    } else if (currentMedium>1 && surf.nAfter===1) {
+      // Exiting lens: incident medium is glass
+      N_inc = V.scale(N_out, -1); // invert outward normal to point into glass
+    } else {
+      N_inc = N_out;
+    }
+
+    const n1 = currentMedium;
+    const n2 = currentMedium===1 ? surf.nAfter : surf.nAfter;
+    const refracted = refract(D, N_inc, n1, n2);
+
+    if (!refracted) {
+      // TIR: reflect
+      const reflected = V.sub(D, V.scale(N_inc, 2*V.dot(D, N_inc)));
+      D = V.norm(reflected);
+      // currentMedium doesn't change since we reflected
+      // Re-try this surface? For simplicity, just continue with reflected ray
+    } else {
+      D = refracted;
+      currentMedium = n2;
+    }
+    O = hit.P;
+  }
+
+  // Trace beyond last surface
+  if (segments.length>0) {
+    const lastFrom = segments[segments.length-1].to;
+    segments.push({from:lastFrom, to:V.add(lastFrom, V.scale(D,2000)), medium:currentMedium});
+  }
+
+  return segments;
+}
+
+// ========== FIND FOCAL POINT ==========
+function findFocalPoint(surfaces, rayHeight) {
+  // Trace a ray parallel to axis at given height, find where it crosses axis after lens
+  const origin = V.vec(-500, rayHeight);
+  const dir = V.vec(1, 0);
+  const segs = traceRay(origin, dir, surfaces);
+  if (segs.length<2) return null;
+  // Find intersection of last segment with optical axis
+  const last = segs[segs.length-1];
+  if (last.medium!==1) return null;
+  // Line from last.from to last.to, find where y=0
+  const A = last.from, B = last.to;
+  if (Math.abs(A.y-B.y)<1e-9) return null;
+  const t = -A.y/(B.y-A.y);
+  if (t<0||t>1) return null;
+  return V.add(A, V.scale(V.sub(B,A), t));
+}
+
+// ========== LENS ELEMENT DRAWING ==========
+function drawLensElement(ctx, el) {
+  const fvx = el.centerX - el.thickness/2;
+  const bvx = el.centerX + el.thickness/2;
+  const fs = makeSurface(fvx, el.R1, el.convexity1, 1, el.n, el.aperture, el.aspheric1);
+  const bs = makeSurface(bvx, el.R2, el.convexity2, el.n, 1, el.aperture, el.aspheric2);
+
+  const halfA = el.aperture/2;
+  const nPts = 80;
+  const frontPts = [], backPts = [];
+  for (let i=0; i<=nPts; i++) {
+    const y = -halfA + (el.aperture/nPts)*i;
+    const fp = surfacePoint(fs, y);
+    const bp = surfacePoint(bs, y);
+    if (fp) frontPts.push(toCanvas(fp));
+    if (fp) frontPts.push(toCanvas(fp));
+    if (bp) backPts.push(toCanvas(bp));
+    if (bp) backPts.push(toCanvas(bp));
+  }
+
+  // Draw glass body
+  ctx.beginPath();
+  if (frontPts.length>0) {
+    ctx.moveTo(frontPts[0].x, frontPts[0].y);
+    for (let i=1; i<frontPts.length; i++) ctx.lineTo(frontPts[i].x, frontPts[i].y);
+    if (backPts.length>0) {
+      for (let i=backPts.length-1; i>=0; i--) ctx.lineTo(backPts[i].x, backPts[i].y);
+    }
+    ctx.closePath();
+  }
+  ctx.fillStyle = 'rgba(100,160,220,0.25)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(140,200,255,0.6)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Draw surface arcs separately for better edge definition
+  const isSelected = customMode && elements.indexOf(el) === selectedElementIdx;
+  ctx.strokeStyle = isSelected ? 'rgba(255,200,80,0.9)' : 'rgba(180,220,255,0.5)';
+  ctx.lineWidth = isSelected ? 2 : 1;
+  if (frontPts.length>1) {
+    ctx.beginPath();
+    ctx.moveTo(frontPts[0].x, frontPts[0].y);
+    for (let i=1; i<frontPts.length; i++) ctx.lineTo(frontPts[i].x, frontPts[i].y);
+    ctx.stroke();
+  }
+  if (backPts.length>1) {
+    ctx.beginPath();
+    ctx.moveTo(backPts[0].x, backPts[0].y);
+    for (let i=1; i<backPts.length; i++) ctx.lineTo(backPts[i].x, backPts[i].y);
+    ctx.stroke();
+  }
+
+  // Edge lines
+  if (frontPts.length>0 && backPts.length>0) {
+    ctx.strokeStyle = 'rgba(140,200,255,0.4)';
+    ctx.beginPath();
+    ctx.moveTo(frontPts[0].x, frontPts[0].y);
+    ctx.lineTo(backPts[0].x, backPts[0].y);
+    ctx.moveTo(frontPts[frontPts.length-1].x, frontPts[frontPts.length-1].y);
+    ctx.lineTo(backPts[backPts.length-1].x, backPts[backPts.length-1].y);
+    ctx.stroke();
+  }
+}
+
+// ========== PRESETS ==========
+const PRESETS = {
+  biconvex: {
+    name:'双凸透镜', type:'converging',
+    elements:[{centerX:0,R1:100,convexity1:'left',R2:100,convexity2:'right',thickness:12,aperture:50,n:1.5168}],
+  },
+  biconcave: {
+    name:'双凹透镜', type:'diverging',
+    elements:[{centerX:0,R1:100,convexity1:'right',R2:100,convexity2:'left',thickness:6,aperture:50,n:1.5168}],
+  },
+  planoconvex: {
+    name:'平凸透镜', type:'converging',
+    elements:[{centerX:0,R1:80,convexity1:'left',R2:10000,convexity2:'right',thickness:14,aperture:50,n:1.5168}],
+  },
+  planoconcave: {
+    name:'平凹透镜', type:'diverging',
+    elements:[{centerX:0,R1:10000,convexity1:'left',R2:80,convexity2:'left',thickness:5,aperture:50,n:1.5168}],
+  },
+  meniscus_pos: {
+    name:'正弯月透镜', type:'converging',
+    elements:[{centerX:0,R1:60,convexity1:'left',R2:100,convexity2:'left',thickness:10,aperture:45,n:1.5168}],
+  },
+  meniscus_neg: {
+    name:'负弯月透镜', type:'diverging',
+    elements:[{centerX:0,R1:100,convexity1:'left',R2:60,convexity2:'left',thickness:8,aperture:45,n:1.5168}],
+  },
+  achromat: {
+    name:'消色差双胶合', type:'converging',
+    elements:[
+      {centerX:-3,R1:70,convexity1:'left',R2:70,convexity2:'right',thickness:8,aperture:40,n:1.5168,abbe:64},
+      {centerX:5,R1:70,convexity1:'left',R2:200,convexity2:'right',thickness:4,aperture:40,n:1.6200,abbe:36},
+    ],
+  },
+  cooke_triplet: {
+    name:'Cooke 三片式', type:'converging',
+    elements:[
+      {centerX:-16,R1:50,convexity1:'left',R2:200,convexity2:'right',thickness:6,aperture:36,n:1.5168},
+      {centerX:-2,R1:80,convexity1:'right',R2:60,convexity2:'left',thickness:3,aperture:30,n:1.6200,abbe:36},
+      {centerX:10,R1:200,convexity1:'left',R2:50,convexity2:'right',thickness:6,aperture:36,n:1.5168},
+    ],
+  },
+  tessar: {
+    name:'Tessar 天塞', type:'converging',
+    elements:[
+      {centerX:-14,R1:45,convexity1:'left',R2:150,convexity2:'right',thickness:6,aperture:34,n:1.5168},
+      {centerX:-2,R1:60,convexity1:'right',R2:50,convexity2:'left',thickness:3,aperture:28,n:1.6200},
+      {centerX:8,R1:200,convexity1:'left',R2:50,convexity2:'right',thickness:5,aperture:34,n:1.5168},
+    ],
+  },
+  double_gauss: {
+    name:'Double Gauss 双高斯', type:'converging',
+    elements:[
+      {centerX:-24,R1:60,convexity1:'left',R2:150,convexity2:'right',thickness:7,aperture:40,n:1.5168},
+      {centerX:-12,R1:100,convexity1:'left',R2:60,convexity2:'right',thickness:5,aperture:36,n:1.6200,abbe:36},
+      {centerX:-2,R1:120,convexity1:'left',R2:120,convexity2:'right',thickness:5,aperture:36,n:1.6200,abbe:36},
+      {centerX:8,R1:60,convexity1:'left',R2:100,convexity2:'right',thickness:5,aperture:36,n:1.5168},
+      {centerX:20,R1:150,convexity1:'left',R2:60,convexity2:'right',thickness:7,aperture:40,n:1.5168},
+    ],
+  },
+  petzval: {
+    name:'Petzval 匹兹瓦', type:'converging',
+    elements:[
+      {centerX:-12,R1:50,convexity1:'left',R2:200,convexity2:'right',thickness:8,aperture:40,n:1.5168},
+      {centerX:-1,R1:200,convexity1:'left',R2:70,convexity2:'right',thickness:6,aperture:38,n:1.6200,abbe:36},
+      {centerX:16,R1:80,convexity1:'left',R2:50,convexity2:'right',thickness:8,aperture:35,n:1.5168},
+    ],
+  },
+  telephoto: {
+    name:'远摄结构', type:'converging',
+    elements:[
+      {centerX:-20,R1:80,convexity1:'left',R2:300,convexity2:'right',thickness:6,aperture:45,n:1.5168},
+      {centerX:-6,R1:200,convexity1:'right',R2:60,convexity2:'left',thickness:3,aperture:30,n:1.6200,abbe:36},
+      {centerX:10,R1:60,convexity1:'left',R2:300,convexity2:'right',thickness:5,aperture:40,n:1.5168},
+    ],
+  },
+  aspheric: {
+    name:'非球面单透镜', type:'converging',
+    elements:[{
+      centerX:0,R1:80,convexity1:'left',R2:300,convexity2:'right',thickness:10,aperture:55,n:1.5168,
+      aspheric1:{k:-1,A4:0,A6:0},
+    }],
+  },
+};
+
+// ========== GLOBALS ==========
+let currentPreset = 'biconvex';
+let elements = [];
+let surfaces = [];
+let lightMode = 'parallel';
+let raySpread = 25;
+let beamAngle = 0;
+let pointSourceX = -200, pointSourceY = 0;
+let numRays = 15;
+let showFocal = true;
+let showVirtual = false;
+let showChromatic = false;
+let useAspheric = false;
+let asphericK = -1;
+let pixelsPerUnit = 3.0;
+let panX = 0, panY = 0;
+let dragging = null;
+let customMode = false;
+let selectedElementIdx = 0;
+let canvas, ctx, wrap;
+let originX, originY;
+
+// ========== CUSTOM MODE ==========
+function enterCustomMode() {
+  customMode = true;
+  currentPreset = 'custom';
+  if (elements.length === 0) {
+    elements = [makeDefaultElement(0)];
+    selectedElementIdx = 0;
+  }
+  document.getElementById('custom-controls').style.display = 'block';
+  document.getElementById('custom-hint').style.display = 'block';
+  document.getElementById('lens-params-section').querySelector('h3').textContent = '当前镜片参数';
+  document.querySelectorAll('#preset-grid button').forEach(b=>b.classList.remove('active'));
+  enableAllSliders();
+  updateCustomUI();
+  syncSlidersToElement(selectedElementIdx);
+  rebuildSystem(); draw(); updateInfo();
+}
+
+function exitCustomMode() {
+  customMode = false;
+  document.getElementById('custom-controls').style.display = 'none';
+  document.getElementById('custom-hint').style.display = 'none';
+  document.getElementById('lens-params-section').querySelector('h3').textContent = '镜头参数';
+}
+
+function makeDefaultElement(cx) {
+  return {centerX:cx, R1:100, convexity1:'left', R2:300, convexity2:'right', thickness:8, aperture:40, n:1.5168};
+}
+
+function addElement() {
+  const lastEl = elements[elements.length-1];
+  const newCx = lastEl ? lastEl.centerX + lastEl.thickness + 15 : 0;
+  elements.push(makeDefaultElement(newCx));
+  selectedElementIdx = elements.length - 1;
+  updateCustomUI();
+  syncSlidersToElement(selectedElementIdx);
+  rebuildSystem(); draw(); updateInfo();
+}
+
+function removeElement(idx) {
+  if (elements.length <= 1) return;
+  elements.splice(idx, 1);
+  selectedElementIdx = Math.min(selectedElementIdx, elements.length - 1);
+  updateCustomUI();
+  syncSlidersToElement(selectedElementIdx);
+  rebuildSystem(); draw(); updateInfo();
+}
+
+function selectElement(idx) {
+  if (idx < 0 || idx >= elements.length) return;
+  selectedElementIdx = idx;
+  syncSlidersToElement(idx);
+  updateCustomUI();
+  draw();
+}
+
+function updateCustomUI() {
+  if (!customMode) return;
+  document.getElementById('el-info').textContent = `镜片 ${selectedElementIdx+1} / ${elements.length}`;
+  const el = elements[selectedElementIdx];
+  if (el) {
+    document.getElementById('cx-slider').value = el.centerX;
+    document.getElementById('cxv').textContent = el.centerX;
+  }
+}
+
+function syncSlidersToElement(idx) {
+  const el = elements[idx];
+  if (!el) return;
+  document.getElementById('r1').value = el.R1;
+  document.getElementById('r2').value = el.R2;
+  document.getElementById('thick').value = el.thickness;
+  document.getElementById('aper').value = el.aperture;
+  document.getElementById('nidx').value = el.n;
+  document.getElementById('cx-slider').value = el.centerX;
+  document.getElementById('cxv').textContent = el.centerX;
+  updateSliderLabels();
+  useAspheric = !!el.aspheric1;
+  if (useAspheric) {
+    document.getElementById('btn-asphere').classList.add('active');
+    document.getElementById('btn-sphere').classList.remove('active');
+    document.getElementById('asphere-params').style.display = 'block';
+    document.getElementById('conic').value = el.aspheric1?.k ?? -1;
+    document.getElementById('conicv').textContent = (el.aspheric1?.k ?? -1).toFixed(1);
+    asphericK = el.aspheric1?.k ?? -1;
+  } else {
+    document.getElementById('btn-sphere').classList.add('active');
+    document.getElementById('btn-asphere').classList.remove('active');
+    document.getElementById('asphere-params').style.display = 'none';
+  }
+}
+
+function enableAllSliders() {
+  ['r1','r2','thick','aper','nidx','abbe','cx-slider'].forEach(id=>{
+    const el = document.getElementById(id);
+    if (el) { el.disabled = false; el.style.opacity = '1'; }
+  });
+  document.getElementById('btn-sphere').disabled = false;
+  document.getElementById('btn-asphere').disabled = false;
+}
+
+// ========== APPLY PRESET ==========
+function getCurrentElementParams() {
+  const r1 = parseFloat(document.getElementById('r1').value);
+  const r2 = parseFloat(document.getElementById('r2').value);
+  const thick = parseFloat(document.getElementById('thick').value);
+  const aper = parseFloat(document.getElementById('aper').value);
+  const n = parseFloat(document.getElementById('nidx').value);
+  return {r1,r2,thick,aper,n};
+}
+
+function applyPreset(key) {
+  currentPreset = key;
+  const preset = PRESETS[key];
+  elements = JSON.parse(JSON.stringify(preset.elements));
+  if (elements.length===1 && key!=='aspheric') {
+    const el = elements[0];
+    document.getElementById('r1').value = el.R1;
+    document.getElementById('r2').value = el.R2;
+    document.getElementById('thick').value = el.thickness;
+    document.getElementById('aper').value = el.aperture;
+    document.getElementById('nidx').value = el.n;
+    updateSliderLabels();
+    useAspheric = false;
+    document.getElementById('btn-sphere').classList.add('active');
+    document.getElementById('btn-asphere').classList.remove('active');
+    document.getElementById('asphere-params').style.display = 'none';
+  } else if (key==='aspheric') {
+    const el = elements[0];
+    document.getElementById('r1').value = el.R1;
+    document.getElementById('r2').value = el.R2;
+    document.getElementById('thick').value = el.thickness;
+    document.getElementById('aper').value = el.aperture;
+    document.getElementById('nidx').value = el.n;
+    updateSliderLabels();
+    useAspheric = true;
+    document.getElementById('btn-asphere').classList.add('active');
+    document.getElementById('btn-sphere').classList.remove('active');
+    document.getElementById('asphere-params').style.display = 'block';
+    document.getElementById('conic').value = el.aspheric1?.k ?? -1;
+    document.getElementById('conicv').textContent = (el.aspheric1?.k ?? -1).toFixed(1);
+  }
+  rebuildSystem();
+  draw();
+  updateInfo();
+}
+
+function rebuildFromSliders() {
+  if (customMode) {
+    const idx = selectedElementIdx;
+    if (idx >= 0 && idx < elements.length) {
+      const p = getCurrentElementParams();
+      elements[idx].R1 = p.r1;
+      elements[idx].R2 = p.r2;
+      elements[idx].thickness = p.thick;
+      elements[idx].aperture = p.aper;
+      elements[idx].n = p.n;
+      elements[idx].centerX = parseFloat(document.getElementById('cx-slider').value) || 0;
+      if (useAspheric) {
+        elements[idx].aspheric1 = {k:asphericK, A4:0, A6:0};
+      } else {
+        elements[idx].aspheric1 = null;
+        elements[idx].aspheric2 = null;
+      }
+      updateCustomUI();
+    }
+    return;
+  }
+  if (elements.length===1) {
+    const p = getCurrentElementParams();
+    elements[0].R1 = p.r1;
+    elements[0].R2 = p.r2;
+    elements[0].thickness = p.thick;
+    elements[0].aperture = p.aper;
+    elements[0].n = p.n;
+  }
+  if (useAspheric && elements.length===1) {
+    elements[0].aspheric1 = {k:asphericK, A4:0, A6:0};
+  } else if (!useAspheric && elements.length===1) {
+    elements[0].aspheric1 = null;
+    elements[0].aspheric2 = null;
+  }
+}
+
+function rebuildSystem() {
+  rebuildFromSliders();
+  surfaces = buildSurfaces(elements);
+  if (customMode) return;
+  const isMulti = elements.length > 1 && !customMode;
+  ['r1','r2','thick','aper','nidx','abbe'].forEach(id=>{
+    const el = document.getElementById(id);
+    if (el) { el.disabled = isMulti; el.style.opacity = isMulti ? '0.4' : '1'; }
+  });
+  document.getElementById('btn-sphere').disabled = isMulti;
+  document.getElementById('btn-asphere').disabled = isMulti;
+  if (isMulti) {
+    document.getElementById('asphere-params').style.display = 'none';
+  }
+}
+
+// ========== RENDERING ==========
+function toCanvas(p) {
+  return {x:originX+(p.x+panX)*pixelsPerUnit, y:originY-(p.y+panY)*pixelsPerUnit};
+}
+function toCanvasVec(x,y) { return toCanvas(V.vec(x,y)); }
+
+function draw() {
+  if (!ctx) return;
+  const W = canvas.width, H = canvas.height;
+  originX = W*0.38;
+  originY = H/2;
+
+  ctx.clearRect(0,0,W,H);
+
+  // Background
+  ctx.fillStyle = '#1a1d23';
+  ctx.fillRect(0,0,W,H);
+
+  // Grid
+  ctx.strokeStyle = '#252830';
+  ctx.lineWidth = 0.5;
+  const gridSize = 50;
+  for (let x=gridSize; x<W; x+=gridSize) {
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke();
+  }
+  for (let y=gridSize; y<H; y+=gridSize) {
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  }
+
+  // Optical axis
+  const axisY = originY;
+  ctx.strokeStyle = '#444';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([8,4]);
+  ctx.beginPath(); ctx.moveTo(0, axisY); ctx.lineTo(W, axisY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Draw lens elements
+  for (const el of elements) {
+    drawLensElement(ctx, el);
+  }
+
+  // Trace and draw rays
+  const abbeVal = parseFloat(document.getElementById('abbe').value) || 60;
+  const colors = showChromatic
+    ? [{c:'#ff5555', sign:1}, {c:'#44ff44', sign:0}, {c:'#5588ff', sign:-1}]
+    : [{c:'#ffdd44', sign:0}];
+
+  for (const color of colors) {
+    const origElements = JSON.parse(JSON.stringify(elements));
+    if (showChromatic) {
+      for (const el of origElements) {
+        const elAbbe = el.abbe || abbeVal;
+        const dn = (el.n - 1) / (2 * elAbbe);
+        el.n += color.sign * dn;
+      }
+    }
+    const chrSurfaces = buildSurfaces(origElements);
+
+    if (lightMode==='parallel') {
+      const angleRad = beamAngle*Math.PI/180;
+      const dir = V.rot(V.vec(1,0), angleRad);
+      for (let i=0; i<numRays; i++) {
+        const y = numRays===1 ? 0 : -raySpread + (2*raySpread/(numRays-1))*i;
+        const origin = V.vec(-500, y);
+        const segs = traceRay(origin, dir, chrSurfaces);
+        drawRaySegments(ctx, segs, color.c, showVirtual);
+      }
+    } else {
+      const sourceW = V.vec(pointSourceX, pointSourceY);
+      const firstElX = elements.length>0 ? elements[0].centerX - elements[0].thickness/2 - elements[0].aperture/2 : 0;
+      for (let i=0; i<numRays; i++) {
+        const y = numRays===1 ? 0 : -raySpread + (2*raySpread/(numRays-1))*i;
+        const target = V.vec(firstElX-20, y);
+        const dir = V.norm(V.sub(target, sourceW));
+        const segs = traceRay(sourceW, dir, chrSurfaces);
+        drawRaySegments(ctx, segs, color.c, showVirtual);
+      }
+    }
+  }
+
+  // Draw focal point marker
+  if (showFocal && surfaces.length>0) {
+    const focalPts = [];
+    for (let h=5; h<=raySpread; h+=raySpread/5) {
+      const fp = findFocalPoint(surfaces, h);
+      if (fp) focalPts.push(fp);
+    }
+    // Average focal point
+    if (focalPts.length>0) {
+      let sumX=0, sumY=0;
+      for (const fp of focalPts) { sumX+=fp.x; sumY+=fp.y; }
+      const avg = V.vec(sumX/focalPts.length, sumY/focalPts.length);
+      const cp = toCanvas(avg);
+      // Focal plane line
+      ctx.strokeStyle = 'rgba(255,200,100,0.5)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4,4]);
+      ctx.beginPath();
+      ctx.moveTo(cp.x, cp.y-40);
+      ctx.lineTo(cp.x, cp.y+40);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Focal point dot
+      ctx.fillStyle = '#ffb74d';
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, 5, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = '11px "Segoe UI"';
+      ctx.fillText('焦点', cp.x+8, cp.y-8);
+      // Label focal length
+      const lastEl = elements[elements.length-1];
+      const backVx = (lastEl.centerX + lastEl.thickness/2);
+      ctx.fillStyle = '#aaa';
+      ctx.fillText('f ≈ '+(avg.x-backVx).toFixed(1)+' mm', cp.x+8, cp.y+8);
+    }
+  }
+
+  // Draw point source marker
+  if (lightMode==='point') {
+    const sp = toCanvas(V.vec(pointSourceX, pointSourceY));
+    ctx.fillStyle = '#ffdd44';
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, 6, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffdd44';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = '10px "Segoe UI"';
+    ctx.fillText('光源', sp.x+10, sp.y-10);
+  }
+
+  // Legend
+  ctx.fillStyle = '#555';
+  ctx.font = '10px "Segoe UI"';
+  ctx.fillText('光学轴线', W-80, axisY-6);
+}
+
+function drawRaySegments(ctx, segs, color, showVirt) {
+  for (let i=0; i<segs.length; i++) {
+    const s = segs[i];
+    const from = toCanvas(s.from);
+    const to = toCanvas(s.to);
+    const isInGlass = s.medium > 1;
+
+    if (!isInGlass) {
+      ctx.strokeStyle = color;
+    } else {
+      ctx.strokeStyle = 'rgba(255,255,200,0.5)';
+    }
+    ctx.lineWidth = isInGlass ? 1.2 : 1.5;
+    ctx.globalAlpha = isInGlass ? 0.5 : 0.85;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ========== INFO PANEL ==========
+function updateInfo() {
+  if (surfaces.length===0) return;
+  const fp = findFocalPoint(surfaces, 10);
+  const lastEl = elements[elements.length-1];
+  const backVx = lastEl.centerX + lastEl.thickness/2;
+  const fl = fp ? (fp.x - backVx).toFixed(1) : '--';
+  const fnum = fp && elements.length>0 ? (Math.abs(fp.x-backVx)/elements[0].aperture).toFixed(1) : '--';
+  document.getElementById('info-fl').textContent = fl+' mm';
+  document.getElementById('info-fnum').textContent = fl!=='--' ? 'f/'+fnum : '--';
+  document.getElementById('info-type').textContent = PRESETS[currentPreset]?.name || '自定义';
+}
+
+// ========== SLIDER UPDATES ==========
+function updateSliderLabels() {
+  document.getElementById('r1v').textContent = document.getElementById('r1').value;
+  document.getElementById('r2v').textContent = document.getElementById('r2').value;
+  document.getElementById('thickv').textContent = document.getElementById('thick').value;
+  document.getElementById('aperv').textContent = document.getElementById('aper').value;
+  document.getElementById('nidxv').textContent = document.getElementById('nidx').value;
+  document.getElementById('abbev').textContent = document.getElementById('abbe').value;
+  document.getElementById('spreadv').textContent = document.getElementById('spread').value;
+  document.getElementById('anglev').textContent = document.getElementById('angle').value+'°';
+  document.getElementById('psxv').textContent = document.getElementById('psx').value;
+  document.getElementById('conicv').textContent = parseFloat(document.getElementById('conic').value).toFixed(1);
+}
+
+// ========== INIT ==========
+function init() {
+  wrap = document.getElementById('canvas-wrap');
+  canvas = document.getElementById('c');
+  ctx = canvas.getContext('2d');
+
+  function resize() {
+    const dpr = window.devicePixelRatio||1;
+    const rect = wrap.getBoundingClientRect();
+    canvas.width = rect.width*dpr;
+    canvas.height = rect.height*dpr;
+    canvas.style.width = rect.width+'px';
+    canvas.style.height = rect.height+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener('resize', ()=>{resize();draw();});
+  resize();
+
+  // Preset buttons
+  const presetGrid = document.getElementById('preset-grid');
+  for (const [key, preset] of Object.entries(PRESETS)) {
+    const btn = document.createElement('button');
+    btn.textContent = preset.name;
+    btn.dataset.key = key;
+    btn.addEventListener('click', ()=>{
+      if (customMode) {
+        exitCustomMode();
+        document.getElementById('btn-custom-mode').textContent = '🔧 进入自由组合模式';
+        document.getElementById('btn-custom-mode').style.background = '#3a3f4b';
+      }
+      document.querySelectorAll('#preset-grid button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      applyPreset(key);
+    });
+    presetGrid.appendChild(btn);
+  }
+  // Activate first preset
+  presetGrid.children[0]?.classList.add('active');
+
+  // Slider events
+  const sliderIds = ['r1','r2','thick','aper','nidx','abbe','spread','angle','psx','conic'];
+  for (const id of sliderIds) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.addEventListener('input', ()=>{
+      updateSliderLabels();
+      if (id==='psx') pointSourceX = parseFloat(el.value);
+      if (id==='spread') raySpread = parseFloat(el.value);
+      if (id==='angle') beamAngle = parseFloat(el.value);
+      if (id==='conic') asphericK = parseFloat(el.value);
+      rebuildSystem();
+      draw();
+      updateInfo();
+    });
+  }
+
+  // Light mode buttons
+  document.getElementById('btn-parallel').addEventListener('click', function(){
+    lightMode='parallel';
+    this.classList.add('active');
+    document.getElementById('btn-point').classList.remove('active');
+    document.getElementById('ps-row').style.display='none';
+    rebuildSystem(); draw(); updateInfo();
+  });
+  document.getElementById('btn-point').addEventListener('click', function(){
+    lightMode='point';
+    this.classList.add('active');
+    document.getElementById('btn-parallel').classList.remove('active');
+    document.getElementById('ps-row').style.display='flex';
+    rebuildSystem(); draw(); updateInfo();
+  });
+
+  // Chromatic toggle
+  document.getElementById('btn-mono').addEventListener('click', function(){
+    showChromatic=false;
+    this.classList.add('active');
+    document.getElementById('btn-chroma').classList.remove('active');
+    rebuildSystem(); draw();
+  });
+  document.getElementById('btn-chroma').addEventListener('click', function(){
+    showChromatic=true;
+    this.classList.add('active');
+    document.getElementById('btn-mono').classList.remove('active');
+    rebuildSystem(); draw();
+  });
+
+  // Focal / virtual toggles
+  document.getElementById('btn-focal').addEventListener('click', function(){
+    showFocal=!showFocal;
+    this.classList.toggle('active', showFocal);
+    draw();
+  });
+  document.getElementById('btn-virtual').addEventListener('click', function(){
+    showVirtual=!showVirtual;
+    this.classList.toggle('active', showVirtual);
+    draw();
+  });
+
+  // Spherical / aspherical toggle
+  document.getElementById('btn-sphere').addEventListener('click', function(){
+    useAspheric=false;
+    this.classList.add('active');
+    document.getElementById('btn-asphere').classList.remove('active');
+    document.getElementById('asphere-params').style.display='none'; if(elements.length===1){elements[0].aspheric1=null;elements[0].aspheric2=null;}
+    rebuildSystem(); draw(); updateInfo();
+  });
+  document.getElementById('btn-asphere').addEventListener('click', function(){
+    useAspheric=true;
+    this.classList.add('active');
+    document.getElementById('btn-sphere').classList.remove('active');
+    document.getElementById('asphere-params').style.display='block'; if(elements.length===1){elements[0].aspheric1={k:asphericK,A4:0,A6:0};}
+    rebuildSystem(); draw(); updateInfo();
+  });
+
+  // Canvas interactions
+  canvas.addEventListener('wheel', (e)=>{
+    e.preventDefault();
+    const factor = e.deltaY>0 ? 0.9 : 1.1;
+    pixelsPerUnit = Math.max(0.5, Math.min(10, pixelsPerUnit*factor));
+    draw();
+  });
+
+  canvas.addEventListener('mousedown', (e)=>{
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX-rect.left, my = e.clientY-rect.top;
+    // Check if clicking near point source
+    if (lightMode==='point') {
+      const sp = toCanvas(V.vec(pointSourceX, pointSourceY));
+      if (Math.hypot(mx-sp.x, my-sp.y)<15) {
+        dragging='source';
+        return;
+      }
+    }
+    // Check if clicking on optical axis to move point source
+    if (lightMode==='point') {
+      const axY = originY-panY*pixelsPerUnit;
+      if (Math.abs(my-axY)<10) {
+        // Move point source to this location
+        const worldX = (mx-originX)/pixelsPerUnit;
+        const worldY = -(my-originY)/pixelsPerUnit;
+        pointSourceX = worldX;
+        pointSourceY = worldY;
+        document.getElementById('psx').value = Math.round(worldX);
+        updateSliderLabels();
+        rebuildSystem(); draw(); updateInfo();
+        return;
+      }
+    }
+    // In custom mode, check if clicking on a lens element
+    if (customMode) {
+      const mx_world = (mx - originX) / pixelsPerUnit - panX;
+      const my_world = -(my - originY) / pixelsPerUnit + panY;
+      let found = -1;
+      for (let i = elements.length-1; i >= 0; i--) {
+        const el = elements[i];
+        const halfA = el.aperture/2;
+        if (Math.abs(my_world - el.centerX) > el.thickness + halfA) continue;
+        // Simple hit test: check if point is within element bounds
+        const left = el.centerX - el.thickness/2 - 20;
+        const right = el.centerX + el.thickness/2 + 20;
+        if (mx_world >= left && mx_world <= right && Math.abs(my_world) <= halfA + 10) {
+          found = i;
+          break;
+        }
+      }
+      if (found >= 0) {
+        selectElement(found);
+        return;
+      }
+    }
+    dragging='pan';
+  });
+
+  canvas.addEventListener('mousemove', (e)=>{
+    if (!dragging) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX-rect.left, my = e.clientY-rect.top;
+    if (dragging==='source') {
+      const worldX = (mx-originX)/pixelsPerUnit;
+      const worldY = -(my-originY)/pixelsPerUnit;
+      pointSourceX = worldX;
+      pointSourceY = worldY;
+      document.getElementById('psx').value = Math.round(worldX);
+      updateSliderLabels();
+      rebuildSystem(); draw(); updateInfo();
+    } else if (dragging==='pan') {
+      panX += e.movementX/pixelsPerUnit;
+      panY -= e.movementY/pixelsPerUnit;
+      draw();
+    }
+  });
+
+  canvas.addEventListener('mouseup', ()=>{ dragging=null; });
+  canvas.addEventListener('mouseleave', ()=>{ dragging=null; });
+
+  // Custom mode button handlers
+  document.getElementById('btn-custom-mode').addEventListener('click', function(){
+    if (!customMode) {
+      enterCustomMode();
+      this.textContent = '📋 返回预设模式';
+      this.style.background = '#5b8dee';
+    } else {
+      exitCustomMode();
+      this.textContent = '🔧 进入自由组合模式';
+      this.style.background = '#3a3f4b';
+      applyPreset('biconvex');
+    }
+  });
+
+  document.getElementById('btn-el-prev').addEventListener('click', ()=>{
+    const idx = (selectedElementIdx - 1 + elements.length) % elements.length;
+    selectElement(idx);
+  });
+  document.getElementById('btn-el-next').addEventListener('click', ()=>{
+    const idx = (selectedElementIdx + 1) % elements.length;
+    selectElement(idx);
+  });
+  document.getElementById('btn-el-add').addEventListener('click', ()=>{ addElement(); });
+  document.getElementById('btn-el-del').addEventListener('click', ()=>{ removeElement(selectedElementIdx); });
+
+  document.getElementById('cx-slider').addEventListener('input', ()=>{
+    if (!customMode) return;
+    elements[selectedElementIdx].centerX = parseFloat(document.getElementById('cx-slider').value) || 0;
+    document.getElementById('cxv').textContent = elements[selectedElementIdx].centerX;
+    rebuildSystem(); draw(); updateInfo();
+  });
+
+  // Always show the custom mode section (but controls only show when active)
+  document.getElementById('custom-section').style.display = 'block';
+
+  // Initial setup
+  applyPreset('biconvex');
+  document.getElementById('btn-custom-mode').textContent = '🔧 进入自由组合模式';
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
