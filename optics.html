@@ -36,6 +36,18 @@ button.active{background:#5b8dee;color:#fff}
 .custom-controls .btn-row button{padding:6px 8px;font-size:10px}
 .el-info{padding:4px 8px;background:#1a1d23;border-radius:4px;margin:4px 0}
 #custom-controls{display:none}
+@media (max-width:768px) {
+  body{flex-direction:column;overflow-y:auto}
+  #canvas-wrap{flex:none;width:100vw;height:55vh;cursor:default}
+  #panel{width:100vw;height:auto;border-left:none;border-top:1px solid #333840;padding:10px;gap:8px}
+  #panel h2{font-size:14px}
+  .section{padding:10px}
+  .range-row label{flex:0 0 55px;font-size:10px}
+  .range-row .val{flex:0 0 28px;font-size:10px}
+  button{padding:8px 10px;font-size:11px}
+  .btn-row button{font-size:10px;padding:8px 6px}
+  .preset-grid{grid-template-columns:1fr 1fr 1fr}
+}
 .lens-specs{margin-top:4px}
 .lens-specs .spec{font-size:10px;color:#6b6f80;padding:1px 0}
 ::-webkit-scrollbar{width:6px}
