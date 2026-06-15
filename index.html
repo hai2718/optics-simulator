@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -6,58 +6,64 @@
 <title>光学镜头模拟器 - Lens Optics Simulator</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1d23;color:#d4d4d8;overflow:hidden;height:100vh;display:flex}
-#canvas-wrap{flex:1;position:relative;cursor:crosshair}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',system-ui,sans-serif;background:#08090d;color:#bcc0c8;overflow:hidden;height:100vh;display:flex}
+#canvas-wrap{flex:1;position:relative;cursor:crosshair;background:radial-gradient(ellipse at 38% 50%,#10131a 0%,#08090d 65%)}
+#canvas-wrap{overflow:hidden}
 canvas{display:block}
-#panel{width:360px;background:#21242b;border-left:1px solid #333840;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;height:100vh}
-#panel h2{font-size:15px;font-weight:600;color:#e4e4e7;letter-spacing:0.3px}
-#panel h3{font-size:12px;font-weight:600;color:#a1a1aa;text-transform:uppercase;letter-spacing:0.8px;margin-top:2px}
-.section{background:#282c34;border-radius:6px;padding:14px}
+#panel{width:360px;background:rgba(14,16,22,0.82);transform:translateX(370px);transition:transform 0.55s cubic-bezier(0.22,0.61,0.36,1);-webkit-backdrop-filter:saturate(160%) blur(28px);backdrop-filter:saturate(160%) blur(28px);border-left:0.5px solid rgba(255,255,255,0.06);overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:10px;height:100vh}
+#panel h2{font-size:15px;font-weight:500;color:#e8eaf0;letter-spacing:0.2px}
+#panel h3{font-size:10.5px;font-weight:500;color:#747a86;text-transform:uppercase;letter-spacing:0.5px;margin-top:2px}
+.section{background:rgba(22,25,32,0.55);border-radius:14px;padding:16px;border:0.5px solid rgba(255,255,255,0.05)}
 .section h3{margin-bottom:10px}
-label{font-size:11px;color:#8b8fa3;display:block;margin-bottom:3px}
-input[type=range]{width:100%;accent-color:#5b8dee;margin-bottom:8px}
-.range-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.range-row label{flex:0 0 70px;margin-bottom:0;font-size:11px}
+label{font-size:10.5px;color:#6d7380;display:block;margin-bottom:3px;font-weight:450}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:4px;background:rgba(255,255,255,0.08);border-radius:2px;outline:none;margin-bottom:6px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:#c8d8f8;border:2px solid rgba(255,255,255,0.15);box-shadow:0 0 12px rgba(140,180,240,0.25);cursor:pointer;transition:box-shadow .2s}
+input[type=range]::-webkit-slider-thumb:hover{box-shadow:0 0 18px rgba(160,200,255,0.4)}
+.range-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.range-row label{flex:0 0 70px;margin-bottom:0;font-size:10.5px}
 .range-row input{flex:1}
-.range-row .val{flex:0 0 36px;text-align:right;font-size:11px;color:#a1a1aa;font-variant-numeric:tabular-nums}
-select{width:100%;background:#1a1d23;color:#d4d4d8;border:1px solid #3a3f4b;border-radius:4px;padding:6px 8px;font-size:12px;outline:none}
-select:focus{border-color:#5b8dee}
-button{background:#3a3f4b;color:#d4d4d8;border:none;border-radius:4px;padding:6px 12px;font-size:12px;cursor:pointer;transition:background .15s}
-button:hover{background:#4a5060}
-button.active{background:#5b8dee;color:#fff}
-.btn-row{display:flex;gap:6px;flex-wrap:wrap}
-.btn-row button{flex:1;min-width:60px;text-align:center;font-size:11px;padding:7px 8px}
-.preset-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-.preset-grid button{font-size:10px;padding:7px 6px}
-.info-row{display:flex;justify-content:space-between;font-size:11px;color:#8b8fa3;padding:2px 0}
-.info-row span:last-child{color:#a1a1aa;font-variant-numeric:tabular-nums}
-.hint{font-size:10px;color:#555;text-align:center;margin-top:4px}
+.range-row .val{flex:0 0 36px;text-align:right;font-size:10.5px;color:#818692;font-variant-numeric:tabular-nums}
+select{width:100%;background:rgba(10,12,18,0.6);color:#bcc0c8;border:0.5px solid rgba(255,255,255,0.08);border-radius:8px;padding:6px 10px;font-size:11.5px;outline:none;transition:border-color .2s}
+select:focus{border-color:rgba(140,180,240,0.5)}
+button{background:rgba(255,255,255,0.06);color:#b4b8c2;border:none;border-radius:18px;padding:6px 14px;font-size:11.5px;cursor:pointer;transition:all .22s;font-weight:450;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+button:hover{background:rgba(255,255,255,0.12);color:#e0e3ec;transform:translateY(-0.5px)}
+button.active{background:rgba(100,150,220,0.25);color:#dce4f8;box-shadow:0 0 16px rgba(100,150,220,0.12)}
+.btn-row{display:flex;gap:5px;flex-wrap:wrap}
+.btn-row button{flex:1;min-width:60px;text-align:center;font-size:10.5px;padding:7px 10px}
+.preset-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.preset-grid button{font-size:10px;padding:7px 6px;border-radius:12px}
+.info-row{display:flex;justify-content:space-between;font-size:10.5px;color:#6d7380;padding:2px 0}
+.info-row span:last-child{color:#818692;font-variant-numeric:tabular-nums}
+.hint{font-size:9.5px;color:#3a3d46;text-align:center;margin-top:4px}
 .custom-controls{margin-top:6px}
 .custom-controls .btn-row button{padding:6px 8px;font-size:10px}
-.el-info{padding:4px 8px;background:#1a1d23;border-radius:4px;margin:4px 0}
+.el-info{padding:4px 8px;background:rgba(10,12,18,0.6);border-radius:6px;margin:4px 0}
 #custom-controls{display:none}
 @media (max-width:768px) {
   body{flex-direction:column;overflow-y:auto}
   #canvas-wrap{flex:none;width:100vw;height:55vh;cursor:default}
-  #panel{width:100vw;height:auto;border-left:none;border-top:1px solid #333840;padding:10px;gap:8px}
+  #panel{width:100vw;height:auto;border-left:none;border-top:0.5px solid rgba(255,255,255,0.06);padding:12px;gap:8px}
   #panel h2{font-size:14px}
-  .section{padding:10px}
+  .section{padding:12px;border-radius:12px}
   .range-row label{flex:0 0 55px;font-size:10px}
   .range-row .val{flex:0 0 28px;font-size:10px}
-  button{padding:8px 10px;font-size:11px}
+  button{padding:8px 12px;font-size:11px}
   .btn-row button{font-size:10px;padding:8px 6px}
   .preset-grid{grid-template-columns:1fr 1fr 1fr}
 }
 .lens-specs{margin-top:4px}
-.lens-specs .spec{font-size:10px;color:#6b6f80;padding:1px 0}
-::-webkit-scrollbar{width:6px}
-::-webkit-scrollbar-track{background:#1a1d23}
-::-webkit-scrollbar-thumb{background:#3a3f4b;border-radius:3px}
+.lens-specs .spec{font-size:10px;color:#4a4f5a;padding:1px 0}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.14)}
+#back-btn{background:rgba(255,255,255,0.04);color:#8a8f9c;border:0.5px solid rgba(255,255,255,0.06);border-radius:14px;padding:8px 16px;font-size:11.5px;cursor:pointer;transition:all .2s;font-weight:450}#back-btn:hover{background:rgba(255,255,255,0.1);color:#c0c4ce}
 </style>
 </head>
 <body>
 <div id="canvas-wrap"><canvas id="c"></canvas></div>
 <div id="panel">
+  <button id="back-btn" style="display:none;margin-bottom:8px;width:100%" onclick="goToBrowse()">← 返回陈列</button>
   <h2>光学镜头模拟器</h2>
   <div class="section">
     <h3>镜头预设</h3>
@@ -106,6 +112,7 @@ button.active{background:#5b8dee;color:#fff}
       <button id="btn-point">点光源</button>
     </div>
     <div class="range-row" style="margin-top:8px"><label>光束宽度</label><input type="range" id="spread" min="5" max="80" value="25"><span class="val" id="spreadv">25</span></div>
+    <div class="range-row"><label>光束密度</label><input type="range" id="numrays" min="3" max="51" step="2" value="15"><span class="val" id="numraysv">15</span></div>
     <div class="range-row"><label>入射角度</label><input type="range" id="angle" min="-30" max="30" value="0"><span class="val" id="anglev">0°</span></div>
     <div class="range-row" id="ps-row" style="display:none"><label>光源 X 位置</label><input type="range" id="psx" min="-500" max="-20" value="-200"><span class="val" id="psxv">-200</span></div>
     <div class="btn-row" style="margin-top:4px">
@@ -165,8 +172,9 @@ function surfacePoint(surf, y) {
     const x = surf.convexity==='left' ? surf.vx+sag : surf.vx-sag;
     return V.vec(x, y>=0?ay:-ay);
   }
-  if (ay >= surf.R*0.999) return null;
-  const sqrtTerm = Math.sqrt(surf.R*surf.R - ay*ay);
+  const disc = surf.R * surf.R - ay * ay;
+  if (disc < -1e-9) return null;
+  const sqrtTerm = Math.sqrt(Math.max(0, disc));
   const x = surf.convexity==='left' ? surf.cx-sqrtTerm : surf.cx+sqrtTerm;
   return V.vec(x, y>=0?ay:-ay);
 }
@@ -350,7 +358,108 @@ function findFocalPoint(surfaces, rayHeight) {
 }
 
 // ========== LENS ELEMENT DRAWING ==========
+// ========== FRESNEL LENS RENDERING ==========
+// Render a Fresnel lens with concentric stepped rings on the front surface
+// and a flat back surface. Ray tracing uses the equivalent spherical curvature.
+function drawFresnelLens(ctx, el) {
+  const fvx = el.centerX - el.thickness / 2;
+  const bvx = el.centerX + el.thickness / 2;
+  const halfA = el.aperture / 2;
+  const steps = el.fresnelSteps || 10;
+  const stepW = el.aperture / steps;
+  const R = Math.max(el.R1, halfA + 1);
+  const isLeft = el.convexity1 === 'left';
+
+  const sagAt = (y) => {
+    const ay = Math.abs(y);
+    if (ay >= R) return R;
+    return R - Math.sqrt(R * R - ay * ay);
+  };
+
+  // Full front profile (top to bottom, stepped)
+  const frontPts = [];
+  for (let i = 0; i <= steps; i++) {
+    const y = -halfA + i * stepW;
+    if (i > 0) {
+      const sag = sagAt(y);
+      const dx = isLeft ? sag : -sag;
+      frontPts.push(toCanvas(V.vec(fvx + dx, y)));
+    }
+    if (i < steps) {
+      frontPts.push(toCanvas(V.vec(fvx, y)));
+    }
+  }
+
+  // Back surface endpoints
+  const topBack = toCanvas(V.vec(bvx, -halfA));
+  const botBack = toCanvas(V.vec(bvx, halfA));
+
+  // Glass fill: back (top->bottom) then front (bottom->top)
+  ctx.beginPath();
+  ctx.moveTo(topBack.x, topBack.y);
+  ctx.lineTo(botBack.x, botBack.y);
+  for (let i = frontPts.length - 1; i >= 0; i--) {
+    ctx.lineTo(frontPts[i].x, frontPts[i].y);
+  }
+  ctx.closePath();
+
+  const tY = Math.min(topBack.y, frontPts[0]?.y ?? 0);
+  const bY = Math.max(botBack.y, frontPts[frontPts.length - 1]?.y ?? 0);
+  const grad = ctx.createLinearGradient(0, tY, 0, bY);
+  grad.addColorStop(0, 'rgba(200,220,245,0.11)');
+  grad.addColorStop(0.3, 'rgba(170,200,238,0.14)');
+  grad.addColorStop(0.55, 'rgba(150,185,230,0.16)');
+  grad.addColorStop(0.75, 'rgba(160,195,235,0.13)');
+  grad.addColorStop(1, 'rgba(190,215,242,0.09)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(180,215,245,0.3)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Back surface line
+  ctx.strokeStyle = 'rgba(180,210,240,0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(topBack.x, topBack.y);
+  ctx.lineTo(botBack.x, botBack.y);
+  ctx.stroke();
+
+  // Groove lines (full profile, no mirroring)
+  const isSelected = customMode && elements.indexOf(el) === selectedElementIdx;
+  ctx.strokeStyle = isSelected ? 'rgba(200,230,255,0.8)' : 'rgba(190,220,245,0.5)';
+  ctx.lineWidth = isSelected ? 2 : 1;
+  for (let i = 0; i < frontPts.length - 1; i++) {
+    ctx.beginPath();
+    ctx.moveTo(frontPts[i].x, frontPts[i].y);
+    ctx.lineTo(frontPts[i + 1].x, frontPts[i + 1].y);
+    ctx.stroke();
+  }
+
+  // Ghost equivalent-sphere curve
+  const fs = makeSurface(fvx, el.R1, el.convexity1, 1, el.n, el.aperture);
+  const ghostPts = [];
+  for (let i = 0; i <= 80; i++) {
+    const y = -halfA + (el.aperture / 80) * i;
+    const p = surfacePoint(fs, y);
+    if (p) ghostPts.push(toCanvas(p));
+  }
+  if (ghostPts.length > 1) {
+    ctx.strokeStyle = 'rgba(150,180,220,0.12)';
+    ctx.lineWidth = 0.6;
+    ctx.setLineDash([2, 5]);
+    ctx.beginPath();
+    ctx.moveTo(ghostPts[0].x, ghostPts[0].y);
+    for (let i = 1; i < ghostPts.length; i++) ctx.lineTo(ghostPts[i].x, ghostPts[i].y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+
 function drawLensElement(ctx, el) {
+  if (el.isFresnel) { drawFresnelLens(ctx, el); return; }
   const fvx = el.centerX - el.thickness/2;
   const bvx = el.centerX + el.thickness/2;
   const fs = makeSurface(fvx, el.R1, el.convexity1, 1, el.n, el.aperture, el.aspheric1);
@@ -369,7 +478,7 @@ function drawLensElement(ctx, el) {
     if (bp) backPts.push(toCanvas(bp));
   }
 
-  // Draw glass body
+  // Draw glass body with premium gradient
   ctx.beginPath();
   if (frontPts.length>0) {
     ctx.moveTo(frontPts[0].x, frontPts[0].y);
@@ -379,32 +488,55 @@ function drawLensElement(ctx, el) {
     }
     ctx.closePath();
   }
-  ctx.fillStyle = 'rgba(100,160,220,0.25)';
+  const topY = Math.min(frontPts[0]?.y ?? 0, backPts[0]?.y ?? 0);
+  const botY = Math.max(frontPts[frontPts.length-1]?.y ?? 0, backPts[backPts.length-1]?.y ?? 0);
+  const grad = ctx.createLinearGradient(0, topY, 0, botY);
+  grad.addColorStop(0, 'rgba(180,210,240,0.18)');
+  grad.addColorStop(0.3, 'rgba(150,195,235,0.22)');
+  grad.addColorStop(0.5, 'rgba(130,180,225,0.26)');
+  grad.addColorStop(0.7, 'rgba(145,190,230,0.22)');
+  grad.addColorStop(1, 'rgba(175,205,238,0.16)');
+  ctx.fillStyle = grad;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(140,200,255,0.6)';
-  ctx.lineWidth = 1.5;
+
+  // Subtle rim stroke
+  ctx.strokeStyle = 'rgba(200,225,248,0.25)';
+  ctx.lineWidth = 1;
   ctx.stroke();
 
-  // Draw surface arcs separately for better edge definition
+  // Draw surface arcs with specular highlight on front
   const isSelected = customMode && elements.indexOf(el) === selectedElementIdx;
-  ctx.strokeStyle = isSelected ? 'rgba(255,200,80,0.9)' : 'rgba(180,220,255,0.5)';
-  ctx.lineWidth = isSelected ? 2 : 1;
   if (frontPts.length>1) {
+    // Main front arc
     ctx.beginPath();
     ctx.moveTo(frontPts[0].x, frontPts[0].y);
     for (let i=1; i<frontPts.length; i++) ctx.lineTo(frontPts[i].x, frontPts[i].y);
+    ctx.strokeStyle = isSelected ? 'rgba(200,230,255,0.8)' : 'rgba(200,230,255,0.45)';
+    ctx.lineWidth = isSelected ? 2 : 1;
+    ctx.stroke();
+    // Specular highlight on front surface (center zone)
+    const hlStart = Math.floor(frontPts.length * 0.25);
+    const hlEnd = Math.floor(frontPts.length * 0.7);
+    ctx.beginPath();
+    ctx.moveTo(frontPts[hlStart].x, frontPts[hlStart].y);
+    for (let i=hlStart+1; i<=hlEnd; i++) ctx.lineTo(frontPts[i].x, frontPts[i].y);
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 4;
     ctx.stroke();
   }
   if (backPts.length>1) {
     ctx.beginPath();
     ctx.moveTo(backPts[0].x, backPts[0].y);
     for (let i=1; i<backPts.length; i++) ctx.lineTo(backPts[i].x, backPts[i].y);
+    ctx.strokeStyle = isSelected ? 'rgba(200,230,255,0.8)' : 'rgba(200,230,255,0.35)';
+    ctx.lineWidth = isSelected ? 2 : 1;
     ctx.stroke();
   }
 
-  // Edge lines
+  // Thin bright edge connections for depth
   if (frontPts.length>0 && backPts.length>0) {
-    ctx.strokeStyle = 'rgba(140,200,255,0.4)';
+    ctx.strokeStyle = 'rgba(200,225,245,0.2)';
+    ctx.lineWidth = 0.8;
     ctx.beginPath();
     ctx.moveTo(frontPts[0].x, frontPts[0].y);
     ctx.lineTo(backPts[0].x, backPts[0].y);
@@ -495,6 +627,10 @@ const PRESETS = {
       centerX:0,R1:80,convexity1:'left',R2:300,convexity2:'right',thickness:10,aperture:55,n:1.5168,
       aspheric1:{k:-1,A4:0,A6:0},
     }],
+  },
+  fresnel: {
+    name:'菲涅尔透镜', type:'converging',
+    elements:[{centerX:0,R1:60,convexity1:'left',R2:10000,convexity2:'right',thickness:8,aperture:70,n:1.49,isFresnel:true,fresnelSteps:12}],
   },
 };
 
@@ -631,11 +767,287 @@ function getCurrentElementParams() {
   return {r1,r2,thick,aper,n};
 }
 
+
+// ========== DESKTOP BROWSE VIEW ==========
+const DESKTOP_LENSES = [
+  { key:'biconvex',      label:'双凸透镜',       desc:'经典会聚' },
+  { key:'planoconvex',   label:'平凸透镜',       desc:'球差优化' },
+  { key:'meniscus_pos',  label:'正弯月透镜',     desc:'像场矫正' },
+  { key:'fresnel',       label:'菲涅尔透镜',     desc:'轻薄大口径' },
+  { key:'achromat',      label:'消色差双胶合',   desc:'色差消除' },
+  { key:'aspheric',      label:'非球面透镜',     desc:'零球差' },
+];
+
+let viewMode = 'browse';
+let simAlpha = 0;
+let rayAnimProgress = 0; // 'browse' | 'transition' | 'sim'
+let transProgress = 0;
+let transTarget = null;
+let transFrameId = null;
+let rayAnimId = null;
+let hoveredLens = -1;
+let hoverAmounts = [0,0,0,0,0,0];
+let browseMouseX = 0, browseMouseY = 0;
+
+function drawDesktopView(ctx) {
+  const W = canvas.width, H = canvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  const cw = W / dpr, ch = H / dpr;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Clean minimal background
+  const deskGrad = ctx.createRadialGradient(cw*0.35, ch*0.35, 0, cw*0.5, ch*0.5, Math.sqrt(cw*cw+ch*ch));
+  deskGrad.addColorStop(0, '#2a2e38');
+  deskGrad.addColorStop(0.5, '#181b24');
+  deskGrad.addColorStop(1, '#101218');
+  ctx.fillStyle = deskGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Responsive layout: more columns on wider screens, vertically centered
+  // Choose columns based on aspect ratio, not just width
+  const aspect = cw / ch;
+  let cols;
+  if (aspect > 1.6) cols = 4;
+  else if (aspect > 1.1) cols = 3;
+  else if (aspect > 0.7) cols = 2;
+  else cols = 1;
+  const gapX = cw / (cols + 1);
+  const rows = Math.ceil(DESKTOP_LENSES.length / cols);
+  const gapY = ch / (rows + 0.1);
+  // Center grid vertically
+  const totalH = gapY * (rows - 1);
+  const startY = (ch - totalH) / 2;
+
+  for (let i = 0; i < DESKTOP_LENSES.length; i++) {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const cx = gapX * (col + 1);
+    const cy = startY + row * gapY;
+    const lens = DESKTOP_LENSES[i];
+    const r = Math.min(gapX * 0.26, gapY * 0.32);
+    // Smooth hover animation using lerp
+    const htarget = hoveredLens === i ? 1 : 0;
+    hoverAmounts[i] += (htarget - hoverAmounts[i]) * (htarget > hoverAmounts[i] ? 0.22 : 0.14);
+    const ha = hoverAmounts[i];
+    const isHovered = ha > 0.5; // threshold for discrete styles
+
+    const scale = 1 + ha * 0.08;
+    const sr = r * scale;
+
+    // Soft shadow under lens
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy + sr*0.15, sr, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(0,0,0,0.10)';
+    ctx.fill();
+    ctx.restore();
+
+    // Lens body circle
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, sr, 0, Math.PI*2);
+
+    // Glass gradient
+    const lg = ctx.createRadialGradient(
+      cx - sr*0.3, cy - sr*0.3, sr*0.02,
+      cx, cy, sr
+    );
+    lg.addColorStop(0, 'rgba(255,255,255,0.35)');
+    lg.addColorStop(0.35, 'rgba(230,242,255,0.22)');
+    lg.addColorStop(0.7, 'rgba(190,220,248,0.16)');
+    lg.addColorStop(1, 'rgba(150,200,235,0.10)');
+    ctx.fillStyle = lg;
+    ctx.fill();
+
+    // Rim
+    ctx.strokeStyle = 'rgba('+(200+20*ha)+','+(225+15*ha)+','+(248+7*ha)+','+(0.35+0.25*ha)+')';
+    ctx.lineWidth = 1.5 + ha * 1.0;
+    ctx.stroke();
+
+    // Specular reflection
+    ctx.beginPath();
+    ctx.ellipse(cx - sr*0.25, cy - sr*0.25, sr*0.4, sr*0.15, -0.5, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fill();
+
+    ctx.restore();
+
+    // Label
+    ctx.fillStyle = 'rgba('+(160+80*ha)+','+(164+74*ha)+','+(176+72*ha)+',1)';
+    ctx.font = ((isHovered ? 13 : 12) * dpr) + 'px -apple-system, "SF Pro Display", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(lens.label, cx, cy + sr + 22);
+
+    // Description
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.font = (10 * dpr) + 'px -apple-system, "SF Pro Display", "Segoe UI", sans-serif';
+    ctx.fillText(lens.desc, cx, cy + sr + 40);
+  }
+
+  // Title
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.font = (18 * dpr) + 'px -apple-system, "SF Pro Display", "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('光学镜头陈列', cw / 2, 56);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.font = (11 * dpr) + 'px -apple-system, "SF Pro Display", "Segoe UI", sans-serif';
+  ctx.fillText('点击镜片以查看剖面模拟', cw / 2, 78);
+
+  ctx.textAlign = 'start';
+}
+
+function drawTransitionFrame(ctx) {
+  const W = canvas.width, H = canvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  const t = transProgress; // 0 -> 1
+
+  // Ease-out-back: overshoot for bouncy Q-elastic feel
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  const et = 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  // Use eased t for phase transitions
+  const pt = et;
+
+  ctx.clearRect(0, 0, W, H);
+
+  if (pt < 0.5) {
+    // Phase 1: compress desktop view
+    const phase = pt * 2; // 0 -> 1
+    const sy = 1 - phase * 0.92;
+    const alpha = 1 - phase * 0.6;
+
+    ctx.save();
+    // Solid sim background - no colour blending to avoid jarring shifts
+    ctx.fillStyle = '#08090d';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = alpha;
+    ctx.translate(0, H/2);
+    ctx.scale(1, sy);
+    ctx.translate(0, -H/2);
+    drawDesktopView(ctx);
+    ctx.restore();
+
+    // Overlay vignette
+    ctx.fillStyle = 'rgba(0,0,0,' + (phase * 0.3) + ')';
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    // Phase 2: expand sim view
+    const phase = (pt - 0.5) * 2; // 0 -> 1
+    const sy = 0.08 + phase * 0.92;
+    const alpha = 0.3 + phase * 0.7;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(0, H/2);
+    ctx.scale(1, sy);
+    ctx.translate(0, -H/2);
+
+    // Draw sim view (inlined core of draw function)
+    const W2 = canvas.width, H2 = canvas.height;
+    originX = cssW * 0.50;
+    originY = cssH / 2;
+
+    ctx.strokeStyle = '#11131a';
+    ctx.lineWidth = 0.5;
+    for (let x = 50; x < W2; x += 50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H2); ctx.stroke(); }
+    for (let y = 50; y < H2; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W2, y); ctx.stroke(); }
+
+    ctx.strokeStyle = '#1e2129';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([8, 4]);
+    ctx.beginPath(); ctx.moveTo(0, originY); ctx.lineTo(W2, originY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    for (const el of elements) drawLensElement(ctx, el);
+
+    ctx.restore();
+  }
+}
+
+function startTransition(presetKey) {
+  if (viewMode !== 'browse') return;
+  document.getElementById('panel').style.transform = 'translateX(0)'; resize();
+  transTarget = presetKey;
+  viewMode = 'transition';
+  transProgress = 0;
+  panX = 0; panY = 0; pixelsPerUnit = 2.5;
+
+  // Pre-load the preset for smooth visual
+  applyPreset(presetKey);
+  // But don't draw - transition will draw
+
+  function animStep() {
+    transProgress += 0.035;
+    if (transProgress >= 1) {
+      transProgress = 1;
+      viewMode = 'sim';
+      simAlpha = 0; rayAnimProgress = 0;
+      if (rayAnimId) cancelAnimationFrame(rayAnimId);
+      rayAnimId = requestAnimationFrame(animateRays);
+      updateInfo();
+      document.getElementById('back-btn').style.display = 'block';
+      return;
+    }
+    draw();
+    transFrameId = requestAnimationFrame(animStep);
+  }
+  transFrameId = requestAnimationFrame(animStep);
+}
+
+function animateRays() {
+  rayAnimProgress += (1.05 - rayAnimProgress) * 0.06;
+  if (rayAnimProgress > 1.04) { rayAnimProgress = 1.05; draw(); return; }
+  draw();
+  rayAnimId = requestAnimationFrame(animateRays);
+}
+
+function goToBrowse() {
+  if (transFrameId) cancelAnimationFrame(transFrameId);
+  if (rayAnimId) cancelAnimationFrame(rayAnimId);
+  viewMode = 'browse';
+  document.getElementById('panel').style.transform = 'translateX(370px)'; resize();
+  transProgress = 0;
+  document.getElementById('back-btn').style.display = 'none';
+  draw();
+}
+
+// Hit test: find which desktop lens is under (mx, my)
+function hitTestDesktop(mx, my) {
+  const dpr = window.devicePixelRatio || 1;
+  const cw = canvas.width / dpr, ch = canvas.height / dpr;
+  // Choose columns based on aspect ratio, not just width
+  const aspect = cw / ch;
+  let cols;
+  if (aspect > 1.6) cols = 4;
+  else if (aspect > 1.1) cols = 3;
+  else if (aspect > 0.7) cols = 2;
+  else cols = 1;
+  const gapX = cw / (cols + 1);
+  const rows = Math.ceil(DESKTOP_LENSES.length / cols);
+  const gapY = ch / (rows + 0.1);
+  const totalH = gapY * (rows - 1);
+  const startY = (ch - totalH) / 2;
+
+  for (let i = 0; i < DESKTOP_LENSES.length; i++) {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const cx = gapX * (col + 1);
+    const cy = startY + row * gapY;
+    const r = Math.min(gapX * 0.26, gapY * 0.32);
+    const dx = mx - cx;
+    const dy = my - cy;
+    if (dx*dx + dy*dy <= (r*1.15)*(r*1.15)) return i;
+  }
+  return -1;
+}
+
 function applyPreset(key) {
   currentPreset = key;
   const preset = PRESETS[key];
   elements = JSON.parse(JSON.stringify(preset.elements));
-  if (elements.length===1 && key!=='aspheric') {
+  if (elements.length===1 && key!=='aspheric' && key!=='fresnel') {
     const el = elements[0];
     document.getElementById('r1').value = el.R1;
     document.getElementById('r2').value = el.R2;
@@ -661,12 +1073,105 @@ function applyPreset(key) {
     document.getElementById('asphere-params').style.display = 'block';
     document.getElementById('conic').value = el.aspheric1?.k ?? -1;
     document.getElementById('conicv').textContent = (el.aspheric1?.k ?? -1).toFixed(1);
+  } else if (key==='fresnel') {
+    const el = elements[0];
+    document.getElementById('r1').value = el.R1;
+    document.getElementById('r2').value = el.R2;
+    document.getElementById('thick').value = el.thickness;
+    document.getElementById('aper').value = el.aperture;
+    document.getElementById('nidx').value = el.n;
+    updateSliderLabels();
+    useAspheric = false;
+    document.getElementById('btn-sphere').classList.add('active');
+    document.getElementById('btn-asphere').classList.remove('active');
+    document.getElementById('asphere-params').style.display = 'none';
   }
   rebuildSystem();
   draw();
   updateInfo();
 }
 
+
+// ========== LENS GEOMETRY VALIDATION ==========
+// Compute the sagitta (depth) of a spherical surface at y = halfAperture.
+// Returns null when R is too small to physically span the given aperture.
+function computeSurfaceSag(R, halfAperture) {
+  if (R < halfAperture - 1e-9) return null;
+  return R - Math.sqrt(Math.max(0, R * R - halfAperture * halfAperture));
+}
+
+// Enforce physical constraints on a lens element so surfaces never
+// collapse or intersect in ways that break rendering.
+function validateLensGeometry(el) {
+  const halfA = el.aperture / 2;
+  const safeMinR = Math.max(Math.ceil(halfA), 5) + 1;
+
+  let r1 = Math.max(el.R1, safeMinR);
+  let r2 = Math.max(el.R2, safeMinR);
+
+  let sag1 = computeSurfaceSag(r1, halfA);
+  let sag2 = computeSurfaceSag(r2, halfA);
+
+  if (sag1 === null || sag2 === null) {
+    if (sag1 === null) el.R1 = safeMinR;
+    if (sag2 === null) el.R2 = safeMinR;
+    var r1s = document.getElementById('r1');
+    var r2s = document.getElementById('r2');
+    if (r1s) r1s.value = el.R1;
+    if (r2s) r2s.value = el.R2;
+    updateSliderLabels();
+    return true;
+  }
+
+  var fvx = el.centerX - el.thickness / 2;
+  var bvx = el.centerX + el.thickness / 2;
+
+  var frontEdgeX = el.convexity1 === 'left' ? fvx + sag1 : fvx - sag1;
+  var backEdgeX = el.convexity2 === 'left' ? bvx + sag2 : bvx - sag2;
+
+  var MIN_EDGE_GAP = 0.5;
+  var clamped = false;
+  var cfe = frontEdgeX, cbe = backEdgeX;
+
+  if (cfe >= cbe - MIN_EDGE_GAP) {
+    var scale = 1.0;
+    for (var iter = 0; iter < 30; iter++) {
+      scale *= 1.15;
+      var tr1 = Math.max(el.R1 * scale, safeMinR);
+      var tr2 = Math.max(el.R2 * scale, safeMinR);
+      var ts1 = computeSurfaceSag(tr1, halfA);
+      var ts2 = computeSurfaceSag(tr2, halfA);
+      if (ts1 === null || ts2 === null) continue;
+      var tfe = el.convexity1 === 'left' ? fvx + ts1 : fvx - ts1;
+      var tbe = el.convexity2 === 'left' ? bvx + ts2 : bvx - ts2;
+      if (tfe < tbe - MIN_EDGE_GAP) {
+        r1 = tr1; r2 = tr2;
+        sag1 = ts1; sag2 = ts2;
+        cfe = tfe; cbe = tbe;
+        clamped = true;
+        break;
+      }
+    }
+    if (cfe >= cbe - MIN_EDGE_GAP) {
+      r1 = Math.max(r1, 500);
+      r2 = Math.max(r2, 500);
+      clamped = true;
+    }
+  }
+
+  el.R1 = Math.round(r1);
+  el.R2 = Math.round(r2);
+
+  if (clamped || el.R1 !== el.R2) {
+    var r1s2 = document.getElementById('r1');
+    var r2s2 = document.getElementById('r2');
+    if (r1s2) r1s2.value = el.R1;
+    if (r2s2) r2s2.value = el.R2;
+    updateSliderLabels();
+  }
+
+  return clamped;
+}
 function rebuildFromSliders() {
   if (customMode) {
     const idx = selectedElementIdx;
@@ -678,6 +1183,7 @@ function rebuildFromSliders() {
       elements[idx].aperture = p.aper;
       elements[idx].n = p.n;
       elements[idx].centerX = parseFloat(document.getElementById('cx-slider').value) || 0;
+      validateLensGeometry(elements[idx]);
       if (useAspheric) {
         elements[idx].aspheric1 = {k:asphericK, A4:0, A6:0};
       } else {
@@ -695,6 +1201,7 @@ function rebuildFromSliders() {
     elements[0].thickness = p.thick;
     elements[0].aperture = p.aper;
     elements[0].n = p.n;
+    validateLensGeometry(elements[0]);
   }
   if (useAspheric && elements.length===1) {
     elements[0].aspheric1 = {k:asphericK, A4:0, A6:0};
@@ -707,6 +1214,20 @@ function rebuildFromSliders() {
 function rebuildSystem() {
   rebuildFromSliders();
   surfaces = buildSurfaces(elements);
+  // Keep R slider minimums in sync with current aperture
+  var targetEl = customMode
+    ? (selectedElementIdx >= 0 && selectedElementIdx < elements.length ? elements[selectedElementIdx] : null)
+    : (elements.length > 0 ? elements[0] : null);
+  if (targetEl) {
+    var halfA2 = targetEl.aperture / 2;
+    var dynMinR = Math.max(Math.ceil(halfA2), 5) + 1;
+    var r1Slider = document.getElementById('r1');
+    var r2Slider = document.getElementById('r2');
+    if (r1Slider) r1Slider.min = dynMinR;
+    if (r2Slider) r2Slider.min = dynMinR;
+    if (r1Slider && parseInt(r1Slider.value) < dynMinR) r1Slider.value = dynMinR;
+    if (r2Slider && parseInt(r2Slider.value) < dynMinR) r2Slider.value = dynMinR;
+  }
   if (customMode) return;
   const isMulti = elements.length > 1 && !customMode;
   ['r1','r2','thick','aper','nidx','abbe'].forEach(id=>{
@@ -728,9 +1249,13 @@ function toCanvasVec(x,y) { return toCanvas(V.vec(x,y)); }
 
 function draw() {
   if (!ctx) return;
+  if (viewMode==='browse') { drawDesktopView(ctx); return; }
+  if (viewMode==='transition') { drawTransitionFrame(ctx); return; }
   const W = canvas.width, H = canvas.height;
-  originX = W*0.38;
-  originY = H/2;
+  simAlpha += (1 - simAlpha) * 0.06;
+  if (simAlpha > 0.995) simAlpha = 1;
+  originX = cssW * 0.50;
+  originY = cssH / 2;
 
   ctx.clearRect(0,0,W,H);
 
@@ -739,7 +1264,7 @@ function draw() {
   ctx.fillRect(0,0,W,H);
 
   // Grid
-  ctx.strokeStyle = '#252830';
+  ctx.strokeStyle = '#11131a';
   ctx.lineWidth = 0.5;
   const gridSize = 50;
   for (let x=gridSize; x<W; x+=gridSize) {
@@ -751,7 +1276,7 @@ function draw() {
 
   // Optical axis
   const axisY = originY;
-  ctx.strokeStyle = '#444';
+  ctx.strokeStyle = '#1e2129';
   ctx.lineWidth = 1;
   ctx.setLineDash([8,4]);
   ctx.beginPath(); ctx.moveTo(0, axisY); ctx.lineTo(W, axisY); ctx.stroke();
@@ -765,10 +1290,19 @@ function draw() {
   // Trace and draw rays
   const abbeVal = parseFloat(document.getElementById('abbe').value) || 60;
   const colors = showChromatic
-    ? [{c:'#ff5555', sign:1}, {c:'#44ff44', sign:0}, {c:'#5588ff', sign:-1}]
-    : [{c:'#ffdd44', sign:0}];
+    ? [{c:'#ff6b6b', sign:1}, {c:'#5eec5e', sign:0}, {c:'#6ea8fe', sign:-1}]
+    : [{c:'#f0f0f5', sign:0}];
+
+  // Left-to-right reveal clip for ray propagation animation
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, canvas.width * rayAnimProgress, canvas.height);
+  ctx.clip();
 
   for (const color of colors) {
+    // Use additive blending so colours mix like real light
+    // (red+green=yellow, red+blue=magenta, all three=white)
+    if (showChromatic) ctx.globalCompositeOperation = 'lighter';
     const origElements = JSON.parse(JSON.stringify(elements));
     if (showChromatic) {
       for (const el of origElements) {
@@ -800,6 +1334,9 @@ function draw() {
       }
     }
   }
+  if (showChromatic) ctx.globalCompositeOperation = 'source-over';
+
+  ctx.restore(); // end ray reveal clip
 
   // Draw focal point marker
   if (showFocal && surfaces.length>0) {
@@ -815,7 +1352,7 @@ function draw() {
       const avg = V.vec(sumX/focalPts.length, sumY/focalPts.length);
       const cp = toCanvas(avg);
       // Focal plane line
-      ctx.strokeStyle = 'rgba(255,200,100,0.5)';
+      ctx.strokeStyle = 'rgba(170,200,240,0.45)';
       ctx.lineWidth = 1;
       ctx.setLineDash([4,4]);
       ctx.beginPath();
@@ -824,7 +1361,7 @@ function draw() {
       ctx.stroke();
       ctx.setLineDash([]);
       // Focal point dot
-      ctx.fillStyle = '#ffb74d';
+      ctx.fillStyle = '#c8daf6';
       ctx.beginPath();
       ctx.arc(cp.x, cp.y, 5, 0, Math.PI*2);
       ctx.fill();
@@ -834,7 +1371,7 @@ function draw() {
       // Label focal length
       const lastEl = elements[elements.length-1];
       const backVx = (lastEl.centerX + lastEl.thickness/2);
-      ctx.fillStyle = '#aaa';
+      ctx.fillStyle = '#78808c';
       ctx.fillText('f ≈ '+(avg.x-backVx).toFixed(1)+' mm', cp.x+8, cp.y+8);
     }
   }
@@ -842,20 +1379,22 @@ function draw() {
   // Draw point source marker
   if (lightMode==='point') {
     const sp = toCanvas(V.vec(pointSourceX, pointSourceY));
-    ctx.fillStyle = '#ffdd44';
+    ctx.fillStyle = '#f5f5fa';
     ctx.beginPath();
     ctx.arc(sp.x, sp.y, 6, 0, Math.PI*2);
     ctx.fill();
-    ctx.strokeStyle = '#ffdd44';
+    ctx.strokeStyle = 'rgba(220,225,240,0.8)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.fillStyle = '#fff';
+    ctx.font = '10px "Segoe UI"';
+    ctx.fillStyle = '#aab4c4';
     ctx.font = '10px "Segoe UI"';
     ctx.fillText('光源', sp.x+10, sp.y-10);
   }
 
   // Legend
-  ctx.fillStyle = '#555';
+  ctx.fillStyle = '#3a3d46';
   ctx.font = '10px "Segoe UI"';
   ctx.fillText('光学轴线', W-80, axisY-6);
 }
@@ -870,7 +1409,7 @@ function drawRaySegments(ctx, segs, color, showVirt) {
     if (!isInGlass) {
       ctx.strokeStyle = color;
     } else {
-      ctx.strokeStyle = 'rgba(255,255,200,0.5)';
+      ctx.strokeStyle = 'rgba(220,228,242,0.18)';
     }
     ctx.lineWidth = isInGlass ? 1.2 : 1.5;
     ctx.globalAlpha = isInGlass ? 0.5 : 0.85;
@@ -903,27 +1442,31 @@ function updateSliderLabels() {
   document.getElementById('aperv').textContent = document.getElementById('aper').value;
   document.getElementById('nidxv').textContent = document.getElementById('nidx').value;
   document.getElementById('abbev').textContent = document.getElementById('abbe').value;
-  document.getElementById('spreadv').textContent = document.getElementById('spread').value;
+ document.getElementById('spreadv').textContent = document.getElementById('spread').value;
+  document.getElementById('numraysv').textContent = document.getElementById('numrays').value;
   document.getElementById('anglev').textContent = document.getElementById('angle').value+'°';
   document.getElementById('psxv').textContent = document.getElementById('psx').value;
   document.getElementById('conicv').textContent = parseFloat(document.getElementById('conic').value).toFixed(1);
 }
 
 // ========== INIT ==========
+function resize() {
+  const dpr = window.devicePixelRatio||1;
+  const rect = wrap.getBoundingClientRect();
+  canvas.width = rect.width*dpr;
+  canvas.height = rect.height*dpr;
+  canvas.style.width = rect.width+'px';
+  canvas.style.height = rect.height+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  cssW = rect.width; cssH = rect.height;
+}
+
+
 function init() {
   wrap = document.getElementById('canvas-wrap');
   canvas = document.getElementById('c');
   ctx = canvas.getContext('2d');
 
-  function resize() {
-    const dpr = window.devicePixelRatio||1;
-    const rect = wrap.getBoundingClientRect();
-    canvas.width = rect.width*dpr;
-    canvas.height = rect.height*dpr;
-    canvas.style.width = rect.width+'px';
-    canvas.style.height = rect.height+'px';
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-  }
   window.addEventListener('resize', ()=>{resize();draw();});
   resize();
 
@@ -949,14 +1492,16 @@ function init() {
   presetGrid.children[0]?.classList.add('active');
 
   // Slider events
-  const sliderIds = ['r1','r2','thick','aper','nidx','abbe','spread','angle','psx','conic'];
+ const sliderIds = ['r1','r2','thick','aper','nidx','abbe','spread','angle','psx','conic'];
+  sliderIds.push('numrays');
   for (const id of sliderIds) {
     const el = document.getElementById(id);
     if (!el) continue;
     el.addEventListener('input', ()=>{
       updateSliderLabels();
       if (id==='psx') pointSourceX = parseFloat(el.value);
-      if (id==='spread') raySpread = parseFloat(el.value);
+     if (id==='spread') raySpread = parseFloat(el.value);
+      if (id==='numrays') numRays = parseInt(el.value);
       if (id==='angle') beamAngle = parseFloat(el.value);
       if (id==='conic') asphericK = parseFloat(el.value);
       rebuildSystem();
@@ -1034,6 +1579,13 @@ function init() {
   canvas.addEventListener('mousedown', (e)=>{
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX-rect.left, my = e.clientY-rect.top;
+    // Browse mode: click to select lens
+    if (viewMode==='browse') {
+      const dpr = window.devicePixelRatio||1;
+      const idx = hitTestDesktop(mx, my);
+      if (idx>=0) { startTransition(DESKTOP_LENSES[idx].key); return; }
+      return;
+    }
     // Check if clicking near point source
     if (lightMode==='point') {
       const sp = toCanvas(V.vec(pointSourceX, pointSourceY));
@@ -1083,9 +1635,16 @@ function init() {
   });
 
   canvas.addEventListener('mousemove', (e)=>{
-    if (!dragging) return;
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX-rect.left, my = e.clientY-rect.top;
+    if (viewMode==='browse') {
+      const dpr = window.devicePixelRatio||1;
+      hoveredLens = hitTestDesktop(mx, my);
+      canvas.style.cursor = hoveredLens>=0 ? 'pointer' : 'default';
+      draw();
+      return;
+    }
+    if (!dragging) return;
     if (dragging==='source') {
       const worldX = (mx-originX)/pixelsPerUnit;
       const worldY = -(my-originY)/pixelsPerUnit;
@@ -1103,6 +1662,9 @@ function init() {
 
   canvas.addEventListener('mouseup', ()=>{ dragging=null; });
   canvas.addEventListener('mouseleave', ()=>{ dragging=null; });
+  canvas.addEventListener('mouseleave', ()=>{
+    if (viewMode==='browse') { hoveredLens = -1; draw(); }
+  });
 
   // Custom mode button handlers
   document.getElementById('btn-custom-mode').addEventListener('click', function(){
@@ -1139,8 +1701,9 @@ function init() {
   // Always show the custom mode section (but controls only show when active)
   document.getElementById('custom-section').style.display = 'block';
 
-  // Initial setup
-  applyPreset('biconvex');
+  // Start in desktop browse view
+  document.getElementById('panel').style.transform = 'translateX(370px)'; resize();
+  draw();
   document.getElementById('btn-custom-mode').textContent = '🔧 进入自由组合模式';
 }
 
